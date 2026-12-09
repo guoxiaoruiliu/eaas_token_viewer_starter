@@ -38,7 +38,7 @@ What the starter provides, and what is yours:
 
 Keep `humaneval/fake_controller.py` when your own controller works: the comparison's route tests use it. When you add a command to `ComparisonController` or a field to a view-model, add it to the fake too.
 
-The command `check` belongs to the menu item **Check**. Without that item, your controller's `check` raises `CommandError` with a sentence that says so; the page shows it as "HTTP 400" with your sentence.
+The **Check** button resolves a declared Hugging Face model repository's current default-branch commit through the public Hub API, without a key or downloading model weights. It records the timestamp, declared revision, current commit and selected run's state. If both commits match, their files are at the same commit; if they differ, the check does not claim that weight files changed, because it does not download or compare their hashes. Runs without a declared repository are reported without a remote lookup.
 
 ## 2. Run it
 

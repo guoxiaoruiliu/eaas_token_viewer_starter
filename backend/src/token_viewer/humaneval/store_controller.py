@@ -7,12 +7,16 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import TypeGuard
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 from token_viewer.humaneval.controller import CommandError, ComparisonController
 from token_viewer.humaneval.data import Task, load_tasks
 from token_viewer.humaneval.extract import extract_code
 from token_viewer.humaneval.store import RunHandle, RunStore, StoreError
 from token_viewer.humaneval.view_models import (
+    CheckResult,
     ComparisonViewModel,
     ExperimentOption,
     InputView,
@@ -37,6 +41,7 @@ from token_viewer.humaneval.vocabulary import (
     AnswerStatus,
     Cause,
     Oracle,
+    Presence,
     RunState,
     Side,
     Thinking,
@@ -92,6 +97,7 @@ class StoreComparisonController(ComparisonController):
         }
         self._selected_run: dict[Side, str | None] = {"left": None, "right": None}
         self._selected_task: str | None = None
+        self._checks: dict[str, CheckResult] = {}
 
     def view_model(self) -> ComparisonViewModel:
         """Reload the store and return a comparison of the selected runs."""
@@ -190,11 +196,108 @@ class StoreComparisonController(ComparisonController):
         return self.view_model()
 
     def check(self, side: Side) -> ComparisonViewModel:
-        """Refuse the optional Hugging Face Check feature explicitly."""
-        del side
-        raise CommandError(
-            "The optional Hugging Face Check menu item is not implemented."
+        """Check the selected run's declaration against public Hub metadata."""
+        groups: dict[str, list[_StoredRun]] = self._current_groups()
+        self._select_defaults(groups)
+        run: _StoredRun | None = self._selected_stored_run(side, groups)
+        if run is None:
+            raise CommandError("Choose a stored experiment before checking it.")
+
+        provenance: dict[str, object] = self._mapping(
+            run.manifest.get("provenance"), "provenance"
         )
+        declared: dict[str, object] = self._mapping(
+            provenance.get("declared"), "declared"
+        )
+        repo: str | None = self._optional_string(declared.get("repo"))
+        revision: str | None = self._optional_string(declared.get("revision"))
+        current_commit: str | None = (
+            None if repo is None else self._latest_hf_commit(repo)
+        )
+        weights_same: bool | None = (
+            True if revision is not None and current_commit == revision else None
+        )
+        if repo is None:
+            note = "No Hugging Face repository was declared; no remote lookup was made."
+        elif revision is None:
+            note = (
+                "The current default-branch commit was checked, but no declared "
+                "revision is available for comparison."
+            )
+        elif weights_same:
+            note = (
+                "The declared revision is the current repository commit. "
+                "The files are at the same commit; model weights were not downloaded."
+            )
+        else:
+            note = (
+                "The declared revision differs from the current repository commit. "
+                "Weight-file hashes were not downloaded or compared."
+            )
+
+        registry_entry: str | None = self._optional_string(
+            declared.get("registry_entry")
+        )
+        source: object = run.manifest.get("source")
+        command = (
+            f"uv run humaneval generate {registry_entry}"
+            if registry_entry is not None
+            else (
+                "This run was imported; generate it from its original source."
+                if source == "imported"
+                else "No generation command was recorded for this run."
+            )
+        )
+        answered: int = self._answered_count(run)
+        total: int = self._total(run)
+        run_state: Presence = (
+            "complete" if answered == total else "partial" if answered else "missing"
+        )
+        self._checks[run.handle.identity_hash] = CheckResult(
+            checked_at=datetime.now().astimezone().isoformat(),
+            declared_revision=revision,
+            current_commit=current_commit,
+            weights_same=weights_same,
+            run_state=run_state,
+            command=command,
+            note=note,
+        )
+        return self.view_model()
+
+    @staticmethod
+    def _latest_hf_commit(repo: str) -> str:
+        """Resolve a public model repository's current default-branch commit."""
+        encoded_repo: str = quote(repo, safe="/")
+        request = Request(
+            f"https://huggingface.co/api/models/{encoded_repo}",
+            headers={
+                "Accept": "application/json",
+                "User-Agent": "eaas-token-viewer/0.1",
+            },
+        )
+        try:
+            with urlopen(request, timeout=10) as response:  # noqa: S310  # fixed HTTPS Hugging Face API endpoint
+                body: object = json.loads(response.read().decode("utf-8"))
+        except HTTPError as error:
+            raise CommandError(
+                f"Hugging Face returned HTTP {error.code} while checking {repo!r}."
+            ) from error
+        except (
+            URLError,
+            TimeoutError,
+            OSError,
+            UnicodeDecodeError,
+            json.JSONDecodeError,
+        ) as error:
+            raise CommandError(
+                f"Could not check Hugging Face repository {repo!r}: {error}"
+            ) from error
+        sha: object = body.get("sha") if isinstance(body, dict) else None
+        if not isinstance(sha, str):
+            raise CommandError(
+                f"Hugging Face returned no current commit for repository {repo!r}."
+            )
+        return sha
 
     def _current_groups(self) -> dict[str, list[_StoredRun]]:
         tasks: tuple[Task, ...] = load_tasks(self.backend_root)
@@ -435,7 +538,7 @@ class StoreComparisonController(ComparisonController):
             distinct_answer_sets=self._distinct_answer_sets(group),
             generation_identity=run.handle.identity_hash,
             prompt_set=self._optional_string(fields.get("prompt_set")),
-            check=None,
+            check=self._checks.get(run.handle.identity_hash),
         )
 
     def _scores(
