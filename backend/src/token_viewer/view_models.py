@@ -57,12 +57,10 @@ class TokenView(BaseModel):
     """The vocabulary entry for this ID."""
     text: str
     """The token's text, as the views show it."""
-    # Yours: decide what start and end count, and say so in their docstrings
-    # (README.md, section 6).
     start: int
-    """Where the token begins in the text of its view."""
+    """The token's start index in the view text, counted in Python characters."""
     end: int
-    """Where the token ends in the text of its view."""
+    """The token's end index in the view text, counted in Python characters."""
     special: bool
     """Whether the token is a special token."""
 
@@ -76,6 +74,8 @@ class TokenizerView(BaseModel):
     """The model repository on Hugging Face, as owner/name."""
     revision: str
     """The revision the files were taken from."""
+    chat_template_kwargs: dict[str, object]
+    """The switches passed to the chat template."""
 
 
 class Message(BaseModel):
@@ -111,11 +111,7 @@ class ViewOption(BaseModel):
 
 
 class CaptureView(BaseModel):
-    """A captured provider response.
-
-    A first version with the two texts only. Add the response metadata the
-    task asks for.
-    """
+    """A captured provider response with its extracted texts and metadata."""
 
     model_config = ConfigDict(use_attribute_docstrings=True)
 
@@ -125,7 +121,8 @@ class CaptureView(BaseModel):
     """The answer text, or None if the response has none."""
     reasoning: str | None
     """The reasoning text, or None if the response has none."""
-    # Yours: the response metadata that "4. Captures" on the task sheet lists.
+    metadata: dict[str, object]
+    """Provider-reported fields and locally reconstructed capture details."""
 
 
 class ViewModel(BaseModel):

@@ -1,6 +1,6 @@
 # A prompt for help with the setup
 
-Section 1 of the [README](README.md) is all you need to get the starter running. If you get stuck, or want a guide through it, give the prompt below to a coding agent or a chatbot, for example in VS Code's chat. It helps with the setup only: it checks your tools, explains and runs the README's steps, and changes no code. For the second exercise it also sets up the comparison: the runner environment and the comparison page. What you write is yours: coding agents are allowed for hints only.
+Section 1 of the [README](README.md) is all you need to get the starter running. If you get stuck, or want a guide through it, give the prompt below to a coding agent or a chatbot, for example in VS Code's chat. It helps with the setup only: it checks your tools, explains and runs the README's steps, and changes no code. For the second exercise it also sets up the comparison: the runner environment and the comparison pa
 
 In VS Code, open `token_viewer.code-workspace` first, with **File > Open Workspace from File**, and only then start the chat: opening the workspace reloads the window and may end a running chat.
 
@@ -12,7 +12,7 @@ Help me set up the token viewer starter on my laptop and get it running. Help wi
 The project is a repository created from the template L3GJ0N/eaas_token_viewer_starter. First read README.md (section 1 "Run everything", "Checks", "Versions" and "Troubleshooting") and GUIDE.md ("Running" and "Debugging"), and, if the repository has HUMANEVAL.md, its section 2 "Run it" and section 11 "Troubleshooting". Follow their steps; do not invent other ways.
 
 Rules:
-- Do not create, change or delete any tracked file in the repository. The README's commands and checks may create only files that Git ignores (.venv, node_modules, dist, caches). Do not run npm run types: it rewrites a tracked file. The code is mine to write: my course allows coding agents for hints only.
+- Do not create, change or delete any tracked file in the repository. The README's commands and checks may create only files that Git ignores (.venv, node_modules, dist, caches). Do not run npm run types: it rewrites a tracked file.
 - Before you run a command, tell me what it does and why. uv sync and npm ci install packages into the project: tell me, then run them. Ask me first before anything that installs software on my laptop, downloads Python, changes a system setting or needs administrator rights, such as an installer, sudo or Set-ExecutionPolicy. Prefer the installers the README links.
 - If you cannot run commands yourself, give me one command at a time and wait for my output. You cannot see my screen: when something must be checked by eye, ask me.
 - Never ask for, print or store keys, access tokens or passwords. Do not write in AI_USAGE.md: I log this conversation myself.

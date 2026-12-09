@@ -7,7 +7,7 @@ raise EXTRACTOR_VERSION.
 """
 
 from token_viewer.humaneval.echo import echo_completion
-from token_viewer.humaneval.extract import extract_code
+from token_viewer.humaneval.extract import EXTRACTOR_VERSION, extract_code
 
 FENCE: str = "`" * 3
 CODE: str = "def add(a: int, b: int) -> int:\n    return a + b\n"
@@ -56,14 +56,20 @@ def test_the_echo_gives_back_the_prompt_and_the_reference_solution() -> None:
     assert extract_code(content) == prompt + solution
 
 
-def test_known_gap_a_closing_fence_on_the_last_line_of_code() -> None:
-    """Right as text, but the closing backticks follow the code: no code."""
+def test_same_line_closing_fence_is_removed() -> None:
     content = f"{FENCE}python\n{CODE.rstrip()}{FENCE}"
-    assert extract_code(content) is None
+    assert extract_code(content) == CODE.rstrip()
 
 
-def test_known_gap_an_example_before_the_function() -> None:
-    """Right as text, but the first block is an example: the wrong code."""
+def test_task_entry_point_selects_function_after_an_example() -> None:
     example = "print(add(1, 2))\n"
     content = f"Usage first:\n\n{block(example)}\n\nThe function:\n\n{block(CODE)}"
-    assert extract_code(content) == example
+    assert extract_code(content, entry_point="add") == CODE
+
+
+def test_task_entry_point_rejects_code_without_the_function() -> None:
+    assert extract_code(CODE, entry_point="subtract") is None
+
+
+def test_extractor_version_records_the_changed_rules() -> None:
+    assert EXTRACTOR_VERSION == "humaneval-chat-v2"

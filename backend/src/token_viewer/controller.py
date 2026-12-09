@@ -5,8 +5,8 @@ the command returns. The controller carries the command out on the model; it
 renders nothing. The FastAPI routes in api.py call these commands for the
 page, and a terminal view can call them directly.
 
-Yours: write your controller as a subclass of Controller, in a module of your
-own in this package, as FakeController does.
+RealController implements this interface for the Hugging Face tokenizer model.
+FakeController remains available to keep route tests offline and deterministic.
 
 Python refuses to create a controller while a command is missing, and names
 the command; mypy reports it too.

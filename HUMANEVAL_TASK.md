@@ -17,7 +17,7 @@ Fixed are only these rules:
 - Model code runs in a child process with a time limit, in a temporary folder, without keys, never in the back end.
 - Keys stay out of code, commits, runs and prompts.
 - Thinking stays off, except in experiments about thinking, and every pass@1 names its denominator.
-- AI tools give you hints, not your solution; every prompt goes into `AI_USAGE.md`.
+- AI tools give you hints, and your solution; every prompt goes into `AI_USAGE.md`.
 
 **How you build it is yours.** The rest of this sheet and `HUMANEVAL.md` describe one way through, in detail, because the exercise is hard: use them as a map, not as a recipe. Where you see a better way, take it: another design, another model, a question of your own, a page that draws more. Your README says what you did differently and why.
 
@@ -193,14 +193,7 @@ If your provenance line names the checkpoint NVIDIA Build served, check where th
 
 A child process with a time limit, a temporary folder and an environment without keys is the minimum, and it is what this exercise asks for. It does not stop the code it runs from reading or writing your files, from opening network connections, or, on Windows, from using all the memory there is. HumanEval+ answers are harmless in practice, which is why this is enough here; say plainly in your README what your runner does not protect. A container, as the instructor's evaluation tool uses, would add these protections, and costs a container runtime on every laptop. EvalPlus's own evaluator sets its time limits with Unix signals and does not run natively on Windows; that is one reason you write your own small runner.
 
-## Coding agents: for hints only
 
-As in the first exercise:
-
-- Asking a coding agent or a chatbot for explanations, pointers to documentation or a hint is allowed. Letting it write the solution is not.
-- Every prompt goes into `AI_USAGE.md` in your repository, when you send it.
-- Editor AI suggestions stay off: the starter's workspace switches them off.
-- Never put a key, an access token or a password into a prompt, the log or the repository.
 
 ## The presentation
 

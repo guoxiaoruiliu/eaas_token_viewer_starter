@@ -25,30 +25,43 @@ answers the rules get wrong.
 import re
 from typing import Final
 
-EXTRACTOR_VERSION: Final[str] = "starter-1"
+EXTRACTOR_VERSION: Final[str] = "humaneval-chat-v2"
 """The version of these rules: it belongs in your verdict identity."""
 
 _BLOCK: Final[re.Pattern[str]] = re.compile(
-    r"^```[ \t]*(?P<language>[A-Za-z0-9_+-]*)[^\n]*\n(?P<code>.*?)^```[ \t\r]*$",
+    r"^[ \t]*```[ \t]*(?P<language>[A-Za-z0-9_+-]*)[^\r\n]*\r?\n"
+    r"(?P<code>.*?)```[ \t]*$",
     re.MULTILINE | re.DOTALL,
 )
-"""A closed block: an opening line of backticks, the code, a closing line."""
+"""A fenced block whose closing backticks may follow the code on the same line."""
 
 _PYTHON: Final[frozenset[str]] = frozenset({"python", "py", "python3", ""})
 """The labels that count as Python; a block without a label counts too."""
 
 
-def extract_code(content: str | None) -> str | None:
+def extract_code(content: str | None, entry_point: str | None = None) -> str | None:
     """Return the code in an answer's content, or None if the rules find none.
 
     Args:
         content: The answer's content as stored, never its reasoning.
+        entry_point: The task function to prefer when an answer includes examples.
     """
     if content is None or not content.strip():
         return None
-    for block in _BLOCK.finditer(content):
-        if block["language"].lower() in _PYTHON:
-            return block["code"]
-    if "```" not in content:
-        return content
-    return None
+
+    candidates: list[str] = [
+        block["code"]
+        for block in _BLOCK.finditer(content)
+        if block["language"].lower() in _PYTHON
+    ]
+    if not candidates and "```" not in content:
+        candidates.append(content)
+    if not candidates:
+        return None
+
+    if entry_point is not None:
+        definition: re.Pattern[str] = re.compile(
+            rf"(?m)^[ \t]*(?:async[ \t]+)?def[ \t]+{re.escape(entry_point)}[ \t]*\("
+        )
+        return next((code for code in candidates if definition.search(code)), None)
+    return candidates[0]

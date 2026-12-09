@@ -189,11 +189,16 @@ class FakeController(Controller):
         capture: CaptureView | None = None
         if model.capture_name is not None:
             capture = CaptureView(
-                name=model.capture_name, answer=model.capture_answer, reasoning=None
+                name=model.capture_name,
+                answer=model.capture_answer,
+                reasoning=None,
+                metadata={},
             )
         return ViewModel(
             tokenizer=TokenizerView(
-                repository=model.repository, revision=model.revision
+                repository=model.repository,
+                revision=model.revision,
+                chat_template_kwargs={},
             ),
             notice="Made-up data from the fake controller: no tokenizer has run.",
             messages=[

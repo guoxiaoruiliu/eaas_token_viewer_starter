@@ -128,10 +128,7 @@ export interface components {
         };
         /**
          * CaptureView
-         * @description A captured provider response.
-         *
-         *     A first version with the two texts only. Add the response metadata the
-         *     task asks for.
+         * @description A captured provider response with its extracted texts and metadata.
          */
         CaptureView: {
             /**
@@ -149,6 +146,13 @@ export interface components {
              * @description The reasoning text, or None if the response has none.
              */
             reasoning: string | null;
+            /**
+             * Metadata
+             * @description Provider-reported fields and locally reconstructed capture details.
+             */
+            metadata: {
+                [key: string]: unknown;
+            };
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -250,12 +254,12 @@ export interface components {
             text: string;
             /**
              * Start
-             * @description Where the token begins in the text of its view.
+             * @description The token's start index in the view text, counted in Python characters.
              */
             start: number;
             /**
              * End
-             * @description Where the token ends in the text of its view.
+             * @description The token's end index in the view text, counted in Python characters.
              */
             end: number;
             /**
@@ -279,6 +283,13 @@ export interface components {
              * @description The revision the files were taken from.
              */
             revision: string;
+            /**
+             * Chat Template Kwargs
+             * @description The switches passed to the chat template.
+             */
+            chat_template_kwargs: {
+                [key: string]: unknown;
+            };
         };
         /** ValidationError */
         ValidationError: {
