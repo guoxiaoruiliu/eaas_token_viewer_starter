@@ -1,10 +1,10 @@
 # Token viewer
 
-A token viewer for chat requests: given a Hugging Face tokenizer and a list of chat messages, it shows the rendered chat and the exact tokens produced by that tokenizer. It has two views on the same model and controller classes: a page in the browser, written in TypeScript, and a terminal view. It downloads tokenizer files only, not the model's neural-network weights.
+A token viewer for chat requests: given a model on Hugging Face and a list of chat messages, it shows the exact tokens the model reads. It has two views on the same model and controller classes: a page in the browser, written in TypeScript, and a terminal view.
 
 In class, your group presents what it achieved, in 10 minutes: run it from this README, show what works, follow one click through the processes with breakpoints, and show your AI-use log. Before that, replace every _Yours_ line and every "Starter:" note.
 
-The token viewer uses the tokenizer and Jinja chat template from the selected Hugging Face repository and revision. The task is on the [course task sheet](https://github.com/L3GJ0N/engineering_agentic_ai_systems_hs_aalen/blob/main/exercises/token_viewer/README.md), and its [samples](https://github.com/L3GJ0N/engineering_agentic_ai_systems_hs_aalen/tree/main/exercises/token_viewer/samples) hold the course request's messages. The browser and terminal both use the same controller; all tokenization and capture parsing happen in Python.
+Starter: this repository is a shell that runs end to end before any token logic exists: a fake controller answers every command with made-up data. The task is on the [task sheet](https://github.com/L3GJ0N/engineering_agentic_ai_systems_hs_aalen/blob/main/exercises/token_viewer/README.md) in the course repository, and its [samples](https://github.com/L3GJ0N/engineering_agentic_ai_systems_hs_aalen/tree/main/exercises/token_viewer/samples) hold the course request's messages. Everything the task asks for can be done in Python: the page shows whatever the view-model carries. [GUIDE.md](GUIDE.md) says what the starter provides and what is yours, what to try first, how to debug it, and why its versions are pinned. In the code, notes that begin with `Yours:` mark where your work goes.
 
 Starter: the second exercise turns this repository into a small HumanEval+ comparison, a second page beside the token viewer. [HUMANEVAL.md](HUMANEVAL.md) says what it adds, how to run it and what is yours; the task is in [HUMANEVAL_TASK.md](HUMANEVAL_TASK.md). In a repository made for the second exercise, the token viewer's _Yours_ lines and Starter notes below stay as they are: the comparison gets a README section of its own, as the task sheet's "What your README holds" lists, and the presentation runs from HUMANEVAL.md.
 
@@ -12,7 +12,7 @@ Starter: the second exercise turns this repository into a small HumanEval+ compa
 
 Starter: one member of your group creates the group's own repository from this template, with **Use this template > Create a new repository** on this repository's GitHub page, and adds the others as collaborators. Everyone then clones that repository and works there. [GUIDE.md](GUIDE.md#your-groups-repository) has the steps.
 
-Starter: stuck, or want a guide through this section? [SETUP_PROMPT.md](SETUP_PROMPT.md) holds a prompt for a coding agent that checks your tools and runs these steps with you.
+Starter: stuck, or want a guide through this section? [SETUP_PROMPT.md](SETUP_PROMPT.md) holds a prompt for a coding agent that checks your tools and runs these steps with you, without changing any code.
 
 You need four tools:
 
@@ -39,16 +39,9 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:5173>. Enter the repository and revision, then choose **Load model**. For the course request, use repository `nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-NVFP4` and revision `bee7596271d1495f6992ae224aefde4410e816b8`. The first request downloads the tokenizer files from Hugging Face; no model weights are needed. The default course message is “Explain tokenization in one sentence.” Set another chat using the **Messages as JSON** field. Choose a token view, select a token, or load a capture JSON file to inspect its answer, reasoning, and metadata. The browser needs internet access to fetch the tokenizer files.
+Open <http://localhost:5173>. Starter: the page shows the fake controller's made-up tokens; [GUIDE.md](GUIDE.md#try-the-starter) says what to try first.
 
-The terminal view uses the same model and controller:
-
-```console
-cd backend
-uv run token-viewer
-```
-
-By default it loads the course model and revision. Use `uv run token-viewer --help` for options to supply a different repository, revision, messages JSON file, or capture file.
+The terminal view: _yours, the command that starts it._
 
 The tests and checks: see [Checks](#checks).
 
@@ -58,99 +51,55 @@ While you develop, the page and the back end run in separate processes:
 
 ```mermaid
 flowchart LR
-    B["Browser: TypeScript page"] -->|"HTTP, localhost:5173"| V["Vite dev server"]
-    V -->|"/api, 127.0.0.1:8000"| U["uvicorn: API routes"]
-    U --> C["RealController"]
-    C --> M["RealModel: messages, views, selection"]
-    M -->|"load_model command only"| H["Hugging Face: tokenizer files and chat template"]
-    T["Terminal process"] --> C2["RealController"]
-    C2 --> M2["RealModel: separate process state"]
-    M2 -->|"load_model command"| H
+    B["Browser: the page"] -->|"HTTP, localhost:5173"| V["Vite dev server: Node.js"]
+    V -->|"/api, 127.0.0.1:8000"| U["uvicorn: routes, controller, model"]
 ```
 
-Vite's proxy passes every request under `/api` on to uvicorn, so the page and the API share one origin and need no CORS. The model fetches public tokenizer files from the selected Hugging Face repository and revision only when `load_model` runs; loading the application or importing its routes stays offline. The terminal runs as a separate Python process and creates its own controller and model. The back end's in-memory messages, selections, and capture disappear when uvicorn restarts; terminal state disappears when that command exits. The full-stack debugger attaches to the back-end Python process and the browser page; use the Python debugger configuration to inspect the separate terminal process.
+Vite's proxy passes every request under `/api` on to uvicorn, so the page and the API share one origin and need no CORS.
+
+_Yours: complete the map and explain it._ Where do the model's files come from, and when? Where does the terminal view run? Which process holds the state, and what happens to it when uvicorn restarts? Which process does each debugger attach to?
 
 ## 3. Debugging
 
 Stop the back end from section 1 by closing its terminal (**Kill Terminal**) or with Ctrl+C in it, and keep Vite running. Then select **Run and Debug**, choose **Full stack: back end + browser** and click **Start Debugging**.
 
-Set breakpoints in `RealModel.load_model`, `_render_chat`, and `_encode` in `backend/src/token_viewer/model.py`. At `_render_chat`, inspect the message dictionaries, `template_kwargs`, and the rendered chat string. At `_encode`, inspect the full input string, token IDs, vocabulary pieces, and offsets. The browser debugger's Network panel shows the JSON commands and view-model responses; Python's Variables panel shows the in-memory state.
+Starter: [GUIDE.md](GUIDE.md#debugging) shows where the first breakpoints go and what **Call Stack**, **Variables** and **Network** show there.
+
+_Yours: your breakpoints in the model, where the chat template is rendered and where the text is encoded, and what **Variables** shows there._
 
 If your code ever reads a key or a Hugging Face token, collapse **Variables** before you share your screen.
 
 ## 4. What works
 
-The viewer can:
-
-1. Load a fast Hugging Face tokenizer at a repository and pinned revision, without loading neural-network weights.
-2. Render the default chat through the repository's own Jinja chat template, passing `enable_thinking=False` and adding the assistant generation prefix.
-3. Switch between the templated chat and plain message text; inspect each token's ID, vocabulary piece, displayed text, start/end offsets, and special-token flag; select tokens in either view.
-4. Load a key-free provider capture, show the answer and reasoning as separate re-tokenized views, and display request/response metadata. The capture distinguishes provider-reported prompt-token usage from a local reconstruction.
-5. Run the same viewer in the browser and terminal through the shared controller.
-
-To try it, load the course repository and revision in the browser, edit the messages, inspect the chat and text views, select a token, and load a capture file. Run `uv run token-viewer` from `backend` for the terminal view.
+_Yours: what works, in the order of the task sheet, and the steps that show it._
 
 ## 5. Architecture
 
 | Role | In this repository | May not |
 |---|---|---|
-| Model | `RealModel` in `model.py`: tokenizer, template, token sequences, capture parsing, and selection state | import a view, a UI library or a web framework such as FastAPI |
-| Controller | `RealController` in `real_controller.py`; `wiring.py` chooses it | render anything (HTML, terminal output) |
+| Model | _yours_ | import a view, a UI library or a web framework such as FastAPI |
+| Controller | the interface in `controller.py` and your class; `wiring.py` chooses it | render anything (HTML, terminal output) |
 | View | the page in `frontend/` with its routes in `api.py`; your terminal view | import the tokenizer libraries, contain domain logic |
 
-The Python `ViewModel` is plain data describing the current token view; FastAPI exposes it as JSON and OpenAPI, and the browser renders it. `RealModel` owns the state in each process. The terminal and web API each get their own controller instance. `wiring.py` selects `RealController`, while the route tests explicitly construct `FakeController` so they remain offline. A model here means the domain object in MVC, not a neural-network model.
+Starter: [GUIDE.md](GUIDE.md#the-contract) explains the contract between the view-models and the page, and the two meanings of model and view.
+
+_Yours: your view-model, where the state lives, and the change that put the page on your controller: `wiring.py` only, with no change to the model or the controller._
 
 ## 6. Decisions
 
-| Decision | Choice and reason |
-|---|---|
-| Tokenizer source | Use the course Hugging Face repository at the pinned revision `bee7596271d1495f6992ae224aefde4410e816b8`; pinning makes tokenization reproducible. |
-| Libraries | Use Transformers for the fast tokenizer and chat-template application, plus Jinja2 for template rendering. The tokenizer dependency does not load model weights. |
-| Template switches | Pass `enable_thinking=False` and `add_generation_prompt=True` when rendering chat, matching the course request and making the assistant prefix visible. |
-| Offsets | Count Python string indices (Unicode code points), matching tokenizer offset mappings and slicing the exact view text. |
-| Capture metadata | Label provider response fields and usage as reported; label locally reconstructed prompt-token counts as a local estimate, not a provider measurement. |
-| MVC | The model owns domain state, the controller adapts commands and builds view-models, and both browser and terminal views consume the same controller contract. The model contains tokenization logic; the neural network is not loaded. |
+_Yours: short records of your decisions and their reasons: which files and which revision, which libraries, and where your design departs from textbook MVC._
+
+Starter: three questions are left open on purpose. Decide them, and record what you chose and why:
+
+- **Template switches.** No command and no view-model field carries the chat template's switches, such as thinking on or off, although the course request sets one. Where do they belong?
+- **Offsets.** `TokenView.start` and `TokenView.end` do not say what they count. Which unit do you choose?
+- **Capture metadata.** A capture is the file that [capture-nvidia-response](https://github.com/L3GJ0N/engineering_agentic_ai_systems_hs_aalen/tree/main/llm_inference#run-the-project) in the course repository writes. The task lists the metadata a capture should show. Which of them are the provider's statements, and which are your own local reconstruction? How do your views show the difference?
 
 ## 7. AI use
 
-Record prompts and what you learned or decided in [AI_USAGE.md](AI_USAGE.md). Chat and coding agents may help with explanations, reviews, and implementation. Inline editor suggestions remain disabled in the workspace so AI-assisted changes can be prompted and recorded.
+Every prompt goes into [AI_USAGE.md](AI_USAGE.md). Editor AI suggestions stay off: the workspace switches off VS Code's inline suggestions and Copilot's next edit suggestions, because they write code without a prompt that could go into the log. Chat stays available for questions and hints.
 
 _Yours: two or three representative prompts from the log, what you learned from each, and what you decided yourselves._
-
-## 8. HumanEval+ comparison (part 2)
-
-The second exercise adds a HumanEval+ comparison at <http://localhost:5173/humaneval.html>. Its blueprint and terminal walkthrough are in [HUMANEVAL.md](HUMANEVAL.md); the complete requirements are in [HUMANEVAL_TASK.md](HUMANEVAL_TASK.md). Set up `runner/` once with `uv sync`, then run `uv run humaneval status`, `generate`, `import-shared`, `import-sample`, `grade`, `export` or `import` from `backend/`. Use `status` to get the run ID for grading and exporting.
-
-### Results and current status
-
-| Run | Base | Plus |
-|---|---:|---:|
-| Echo reference | 164/164 | 163/163 |
-| Shared GPT-4 archive | 145/164 | 132/163 with a 30-second limit; 127/163 with a fixed 4-second limit |
-| Mistral-7B archived sample | 47/164 | 39/163 |
-
-HumanEval/32 is excluded from every local plus denominator. Its pinned plus test expands the result of `candidate(*inp)` into `_poly`; the task's function returns a scalar, so the test raises `TypeError` rather than deciding whether the answer is correct. EvalPlus's published counts include that task: GPT-4 is 145/164 base and 130/164 plus; Mistral-7B is 47/164 and 39/164.
-
-The local GPT-4 grader uses one fixed timeout for every task, unlike EvalPlus's documented default of `max(4 seconds, 4 × ground-truth runtime)` in its [execution guide](https://github.com/evalplus/evalplus/blob/master/docs/execution.md). With a 30-second cap, five answers pass that time out under a fixed 4-second cap: HumanEval/15 (4.871s), /130 (6.490s), /139 (11.552s), /39 (26.966s), and /96 (17.532s). The fixed 4-second rerun therefore scores 127/163; it does not reproduce EvalPlus's per-task timeout policy. EvalPlus publishes GPT-4 at 145/164 base and 130/164 plus. Local plus excludes HumanEval/32, so its denominator is 163. The base counts match exactly; the remaining plus-count difference should not be attributed to timeout policy alone.
-
-The small research question was: **does the stronger plus oracle change which archived model is ahead?** No. GPT-4 leads Mistral-7B on base (145 vs. 47 passes) and on the locally graded plus tasks (132 vs. 39, using the same 30-second cap). These are pass@1 values for one archived answer per task, not estimates of sampling variance.
-
-Two menu items are completed without a live provider key: importing and grading the pinned Mistral-7B sample set, and caching verdicts for unchanged code. Verdict cache hits are reported by `grade`; a changed answer's code hash forces a new verdict. The Mistral sample and GPT-4 archive can be selected as the two sides on the comparison page.
-
-### Implementation decisions
-
-- Each run lives under ignored `backend/runs/`; each answer is an atomic JSON file, so a process can resume task-by-task without rewriting completed answers. A deliberate `--repeat` creates a separate run.
-- Generation identity includes the route, model, declared checkpoint details, dataset hash, full prompt-set hash, thinking setting, routing and sampling. Secrets, request timestamps and provider credentials are not stored. Imported archives record only the information they contain.
-- Base and extended plus tests are executed separately in the same isolated child, so their two `check()` functions do not overwrite each other. Each verdict records the code hash, oracle-test hash, extractor/runner versions, Python and NumPy versions, and time limit.
-- `humaneval-chat-v2` closes fenced blocks even when the closing backticks follow code on the same line and selects the extracted block containing the requested entry point. It never searches reasoning for code.
-- The provider client is implemented for the registry's NVIDIA Build route. Thinking is sent off, sampling follows the registry, failed attempts are retained for the next invocation, and HTTP 429 stops the current run while reporting `Retry-After`. Empty and length-limited answers are retained without retrying.
-- The hosted route cannot identify the exact checkpoint it serves. The declared Hugging Face repository/revision is provenance, not a provider measurement. The backend never reads provider keys; the CLI reads `NVIDIA_API_KEY` from the ignored local `backend/.env`.
-- MVC remains the same: the HumanEval model owns the run store and grading, the read-only store controller builds view-models, the API serves the page, and the CLI handles long-running generation/import/grading/export stages.
-- The runner uses one child process per answer and oracle, a timeout, a temporary working directory, and an environment that omits credentials. It is not a security sandbox: model code can still access account files and the network and can consume available memory.
-
-### Not yet complete
-
-There is no local `backend/.env`, so no key was read or requested and no live Nemotron generation was performed. The required 20-task Nemotron run, its grading, and its comparison/export to classmates remain blocked until a group member configures their own key locally. The HTTP path is covered by mocked tests only; it has not been validated against NVIDIA Build.
 
 ## Checks
 
@@ -176,7 +125,7 @@ Starter: the route tests send requests to the app inside the test process, again
 
 ## Versions
 
-The back end needs Python 3.11 or newer; uv installs Python 3.13, which `backend/.python-version` names, if it is missing. `backend/uv.lock` pins FastAPI 0.159, uvicorn 0.54, Pydantic 2.14, Transformers 5.26 and Jinja2 3.1. `frontend/package-lock.json` pins Vite 8.3 and TypeScript 5.9. Keep TypeScript at 5.9: [GUIDE.md](GUIDE.md#versions) says why.
+The back end needs Python 3.11 or newer; uv installs Python 3.13, which `backend/.python-version` names, if it is missing. `backend/uv.lock` pins FastAPI 0.159, uvicorn 0.54 and Pydantic 2.14. `frontend/package-lock.json` pins Vite 8.3 and TypeScript 5.9. Keep TypeScript at 5.9: [GUIDE.md](GUIDE.md#versions) says why.
 
 ## Troubleshooting
 

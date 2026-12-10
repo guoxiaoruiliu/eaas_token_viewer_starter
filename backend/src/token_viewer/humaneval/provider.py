@@ -85,7 +85,7 @@ def complete_task(
     if thinking not in ("on", "off", "unavailable"):
         raise ProviderError("The registry entry has an invalid thinking setting.")
     if thinking != "unavailable" and route == "nvidia_build":
-        request_body["chat_template_kwargs"] = {"enable_thinking": thinking == "on"}
+        request_body["chat_template_kwargs"] = {"enable_thinking": thinking == "on"}  # format for dif providers
     elif thinking != "unavailable":
         request_body["reasoning"] = {"enabled": thinking == "on"}
     if route == "openrouter":

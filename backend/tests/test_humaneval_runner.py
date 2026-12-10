@@ -69,3 +69,15 @@ def test_runner_refuses_non_positive_timeout() -> None:
 def test_runner_requires_locked_environment(tmp_path: Path) -> None:
     with pytest.raises(RunnerError, match="uv sync"):
         CodeRunner(tmp_path)
+
+
+def test_runner_child_environment_does_not_inherit_provider_keys(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+
+    child_environment = CodeRunner._child_environment()
+
+    assert "NVIDIA_API_KEY" not in child_environment
+    assert "OPENROUTER_API_KEY" not in child_environment

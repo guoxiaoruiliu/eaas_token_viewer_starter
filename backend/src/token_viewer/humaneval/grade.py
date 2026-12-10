@@ -194,7 +194,7 @@ def grade_run(
     return tuple(summaries)
 
 
-def _cache_matches_answer(
+def _cache_matches_answer(   # reuse verdict if answer is one of those
     previous: dict[str, object],
     answer: dict[str, object] | None,
     task: Task,

@@ -38,7 +38,7 @@ What the starter provides, and what is yours:
 
 Keep `humaneval/fake_controller.py` when your own controller works: the comparison's route tests use it. When you add a command to `ComparisonController` or a field to a view-model, add it to the fake too.
 
-The **Check** button resolves a declared Hugging Face model repository's current default-branch commit through the public Hub API, without a key or downloading model weights. It records the timestamp, declared revision, current commit and selected run's state. If both commits match, their files are at the same commit; if they differ, the check does not claim that weight files changed, because it does not download or compare their hashes. Runs without a declared repository are reported without a remote lookup.
+The command `check` belongs to the menu item **Check**. Without that item, your controller's `check` raises `CommandError` with a sentence that says so; the page shows it as "HTTP 400" with your sentence.
 
 ## 2. Run it
 
@@ -60,28 +60,7 @@ humaneval = "token_viewer.humaneval.cli:main"
 
 to `backend/pyproject.toml`, with `main` in a module of your own, run `uv sync` once in `backend`, and start the command there, as `uv run humaneval ...`. Python's `argparse`, with one subcommand per stage, keeps the arguments readable. A command runs in the back end's environment, with `backend` as its working folder: paths such as `downloads/` are relative to it, and the runner environment lies at `../runner` from there.
 
-From `backend/`, use these commands:
-
-```console
-uv run humaneval status
-uv run humaneval generate echo --limit 3
-uv run humaneval generate echo
-uv run humaneval import-shared
-uv run humaneval import-sample mistral-7b_temp_0.0
-uv run humaneval grade RUN_ID --oracle both
-uv run humaneval export RUN_ID
-uv run humaneval import PATH_TO_EXCHANGE_FOLDER
-```
-
-`generate echo` builds the offline reference run. The first call can be limited to a few tasks to inspect the on-disk records; the full call resumes that same run. `import-shared` reads the pinned GPT-4 archive, and `import-sample` imports a second pinned EvalPlus run for comparison. Replace `RUN_ID` with one shown by `status`; `export` writes a shareable folder and checks it for credentials and machine-local paths before writing. `import` brings that folder into the local store.
-
-To make the configured Nemotron request, copy `backend/.env.example` to `backend/.env` and set `NVIDIA_API_KEY` locally, then run:
-
-```console
-uv run humaneval generate nemotron-nvidia-build-greedy --limit 20
-```
-
-The provider client makes one request per task. It records errors and retries those tasks on the next invocation; a 429 stops the current invocation and reports `Retry-After`, while other failures do not prevent later tasks from being attempted. A 202 is recorded as a failed attempt because polling is not implemented. Empty and length-limited answers are retained and are not retried. `--repeat` deliberately creates another run of the same identity instead of reusing its answers.
+Your terminal commands: _yours, the commands and what each one does. They live here, where the presentation starts; your README points here._
 
 **Debugging the comparison.** For one click, stop the back end, keep Vite running, and start **Full stack: back end + comparison page** under **Run and Debug**, as in section 3 of the README. First breakpoints: in the page, the handler for a click on a task, in `drawTasks` in `frontend/src/humaneval/main.ts`; in the back end, the route `select_task` in `humaneval/api.py`, then your controller's `select_task`.
 
@@ -93,7 +72,7 @@ For one grading, add a configuration of your own to `backend/.vscode/launch.json
     "type": "debugpy",
     "request": "launch",
     "module": "token_viewer.humaneval.cli",
-    "args": ["grade", "RUN_ID"],
+    "args": ["grade", "echo"],
     "python": "${workspaceFolder}/.venv/bin/python",
     "windows": { "python": "${workspaceFolder}/.venv/Scripts/python.exe" },
     "cwd": "${workspaceFolder}",
